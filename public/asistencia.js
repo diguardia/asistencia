@@ -4,6 +4,7 @@ const title = document.querySelector('#title');
 const intro = document.querySelector('#intro');
 const message = document.querySelector('#message');
 const button = form.querySelector('button');
+const tasksLink = document.querySelector('#tasks-link');
 
 function showMessage(text, type) {
   message.textContent = text;
@@ -23,6 +24,8 @@ async function loadSubject() {
     title.textContent = subject.name;
     document.title = `${subject.name} · Asistencia`;
     form.classList.remove('hidden');
+    tasksLink.href = `/${encodeURIComponent(slug)}/tareas`;
+    tasksLink.classList.remove('hidden');
   } catch (error) {
     title.textContent = 'Enlace no disponible';
     intro.textContent = 'Revisá el enlace o consultá con el docente.';

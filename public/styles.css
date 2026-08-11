@@ -22,7 +22,7 @@ body {
     var(--paper);
 }
 
-button, input { font: inherit; }
+button, input, select, textarea { font: inherit; }
 button { cursor: pointer; }
 .shell { width: min(100% - 2rem, 1080px); margin: 0 auto; }
 .public-shell { width: min(100% - 2rem, 560px); padding: 8vh 0 3rem; }
@@ -43,11 +43,12 @@ h1 { font-size: clamp(2rem, 8vw, 3.6rem); }
 h2 { font-size: clamp(1.5rem, 4vw, 2rem); }
 .lede { margin: 1rem 0 2rem; color: var(--muted); line-height: 1.6; }
 label { display: block; margin-bottom: .5rem; font-size: .88rem; font-weight: 750; }
-input[type="text"], input[type="password"] {
+input[type="text"], input[type="password"], input[type="url"], select, textarea {
   width: 100%; min-height: 3.25rem; padding: .75rem 1rem; color: var(--ink);
   background: white; border: 1px solid var(--line); border-radius: .8rem; outline: none;
 }
-input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23, 107, 71, .12); }
+textarea { min-height: 7rem; resize: vertical; line-height: 1.45; }
+input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23, 107, 71, .12); }
 .field { margin-bottom: 1rem; }
 .button {
   display: inline-flex; justify-content: center; align-items: center; min-height: 3.2rem;
@@ -85,6 +86,10 @@ input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(23, 107, 71
 .check input { width: 1.1rem; height: 1.1rem; accent-color: var(--brand); }
 .empty { padding: 3rem; color: var(--muted); text-align: center; border: 1px dashed var(--line); border-radius: 1rem; }
 .hint { margin: .35rem 0 0; color: var(--muted); font-size: .75rem; }
+.task-meta { min-height: 1.25rem; margin: -.35rem 0 1rem; color: var(--brand); font-size: .84rem; font-weight: 750; }
+.authorship { padding: 1rem; background: #f0f3ee; border: 1px solid var(--line); border-radius: .8rem; }
+.authorship .check { align-items: flex-start; font-weight: 650; line-height: 1.45; }
+.authorship .check input { flex: 0 0 auto; margin-top: .2rem; }
 @media (max-width: 760px) {
   .subject-grid { grid-template-columns: 1fr; }
   .toolbar { align-items: stretch; flex-direction: column; }

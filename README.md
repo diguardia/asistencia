@@ -8,6 +8,8 @@ https://asistenciaupc.vercel.app/dad1
 
 El alumno ingresa su DNI. La aplicación lo busca en la solapa de alumnos de Google Sheets y, si existe, agrega una fila en la solapa de asistencia. Un DNI solo puede quedar registrado una vez por materia y fecha.
 
+También puede entregar evidencias de los trabajos semanales desde `/:sigla/tareas`. Los trabajos habilitados se leen desde la solapa `Trabajos` y cada envío se registra en `Entregas`.
+
 ## Estructura de las planillas
 
 ### 1. Planilla maestra de configuración
@@ -35,6 +37,21 @@ La solapa de asistencia no necesita existir: la aplicación la crea con estas co
 
 | fechaHora | fecha | dni | nombre | materia | sigla |
 | --- | --- | --- | --- | --- | --- |
+
+### Trabajos semanales
+
+La solapa `Trabajos` usa estas columnas:
+
+| codigo | titulo | modalidad | activa |
+| --- | --- | --- | --- |
+| TS01 | Primer despliegue | Individual | TRUE |
+
+- `codigo`: identificador como `TS01`, `TS02`, etc.
+- `titulo`: descripción breve opcional.
+- `modalidad`: debe ser `Individual` o `Grupal`.
+- `activa`: casilla marcada para mostrar el trabajo en el formulario.
+
+La aplicación crea la solapa `Entregas` automáticamente si no existe. Allí registra DNI, alumno, trabajo, modalidad, tipo de evidencia, enlaces, comentario, declaración de autoría, fecha y un identificador único del envío.
 
 ## Configurar Google Cloud
 
@@ -71,6 +88,7 @@ Luego abrí:
 
 - Panel docente: <http://localhost:3000/docentes>
 - Materia de ejemplo: <http://localhost:3000/dad1> (después de configurarla)
+- Entrega de trabajos: <http://localhost:3000/dad1/tareas>
 
 ## Desplegar en Vercel
 

@@ -3,6 +3,13 @@ const { google } = require('googleapis');
 const CONFIG_SHEET = 'Materias';
 const CONFIG_HEADERS = ['sigla', 'materia', 'spreadsheetId', 'alumnosSheet', 'asistenciasSheet', 'activa'];
 const ATTENDANCE_HEADERS = ['fechaHora', 'fecha', 'dni', 'nombre', 'materia', 'sigla'];
+const TASK_HEADERS = ['codigo', 'titulo', 'modalidad', 'activa'];
+const SUBMISSION_HEADERS = [
+  'envioId', 'fechaHora', 'fecha', 'dni', 'alumno', 'trabajo', 'tituloTrabajo',
+  'modalidad', 'tipoEvidencia', 'enlacePrincipal', 'enlaceAdicional', 'comentario',
+  'autoriaAceptada', 'declaracionAutoria', 'materia', 'sigla',
+];
+const AUTHORSHIP_STATEMENT = 'Declaro que la evidencia presentada es de mi autoría o de mi grupo, y que identifiqué correctamente las fuentes y colaboraciones utilizadas.';
 
 let sheetsClient;
 
@@ -126,6 +133,13 @@ function findColumn(headers, candidates) {
   return candidates.map(normalize).map((candidate) => normalizedHeaders.indexOf(candidate)).find((index) => index >= 0) ?? -1;
 }
 
+function normalizeModality(value) {
+  const normalized = normalize(value);
+  if (normalized.startsWith('grup')) return 'Grupal';
+  if (normalized.startsWith('indiv')) return 'Individual';
+  return null;
+}
+
 async function findStudent(subject, dni) {
   const response = await getClient().spreadsheets.values.get({
     spreadsheetId: subject.spreadsheetId,
@@ -178,17 +192,79 @@ async function recordAttendance(subject, student) {
   return { duplicate: false, date };
 }
 
+async function listTasks(subject) {
+  const tasksSheet = subject.tasksSheet || 'Trabajos';
+  await ensureSheet(subject.spreadsheetId, tasksSheet, TASK_HEADERS);
+  const response = await getClient().spreadsheets.values.get({
+    spreadsheetId: subject.spreadsheetId,
+    range: `${quoteSheet(tasksSheet)}!A1:Z`,
+  });
+  const [headers = [], ...rows] = response.data.values || [];
+  const codeIndex = findColumn(headers, ['codigo', 'código', 'trabajo', 'trabajo semanal']);
+  const titleIndex = findColumn(headers, ['titulo', 'título', 'descripcion', 'descripción']);
+  const modalityIndex = findColumn(headers, ['modalidad', 'tipo', 'caracter']);
+  const activeIndex = findColumn(headers, ['activa', 'activo', 'habilitada', 'habilitado']);
+  if (codeIndex < 0 || modalityIndex < 0) {
+    throw new Error(`La solapa ${tasksSheet} debe tener las columnas codigo y modalidad.`);
+  }
+  return rows
+    .filter((row) => row.some(Boolean))
+    .map((row) => ({
+      code: String(row[codeIndex] || '').trim().toUpperCase(),
+      title: String(titleIndex >= 0 ? row[titleIndex] || '' : '').trim(),
+      modality: normalizeModality(row[modalityIndex]),
+      active: activeIndex < 0 || isTrue(row[activeIndex]),
+    }))
+    .filter((task) => task.code && task.modality && task.active);
+}
+
+async function recordSubmission(subject, student, task, submission) {
+  const submissionsSheet = subject.submissionsSheet || 'Entregas';
+  await ensureSheet(subject.spreadsheetId, submissionsSheet, SUBMISSION_HEADERS);
+  const date = localDateParts();
+  await getClient().spreadsheets.values.append({
+    spreadsheetId: subject.spreadsheetId,
+    range: `${quoteSheet(submissionsSheet)}!A:P`,
+    valueInputOption: 'RAW',
+    insertDataOption: 'INSERT_ROWS',
+    requestBody: {
+      values: [[
+        submission.id,
+        new Date().toISOString(),
+        date,
+        student.dni,
+        student.name,
+        task.code,
+        task.title,
+        task.modality,
+        submission.evidenceType,
+        submission.primaryUrl,
+        submission.additionalUrl,
+        submission.comment,
+        'SI',
+        AUTHORSHIP_STATEMENT,
+        subject.name,
+        subject.slug,
+      ]],
+    },
+  });
+  return { id: submission.id, date };
+}
+
 function resetClientForTests() {
   sheetsClient = undefined;
 }
 
 module.exports = {
+  AUTHORSHIP_STATEMENT,
   findStudent,
   findSubject,
   listSubjects,
+  listTasks,
   localDateParts,
   normalizeDni,
   recordAttendance,
+  recordSubmission,
   resetClientForTests,
   saveSubjects,
 };

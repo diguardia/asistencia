@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Entrega de trabajos semanales">
+  <title>Entregar trabajo</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell public-shell" style="width:min(100% - 2rem,680px);padding-top:4vh">
+    <div class="brand"><span class="mark">A</span><span>Asistencia UPC</span></div>
+    <section class="card" aria-labelledby="title">
+      <p class="eyebrow">Entrega de evidencia</p>
+      <h1 id="title" style="font-size:clamp(2rem,7vw,3.2rem)">Cargando materia…</h1>
+      <p class="lede" id="intro">Completá los datos del trabajo realizado.</p>
+
+      <form id="submission-form" class="hidden">
+        <div class="field">
+          <label for="dni">DNI</label>
+          <input id="dni" name="dni" type="text" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Ej. 40123456" required>
+        </div>
+        <div class="field">
+          <label for="taskCode">Trabajo semanal</label>
+          <select id="taskCode" name="taskCode" required><option value="">Seleccioná un trabajo</option></select>
+        </div>
+        <p id="task-meta" class="task-meta" aria-live="polite"></p>
+        <div class="field">
+          <label for="evidenceType">Tipo de evidencia</label>
+          <select id="evidenceType" name="evidenceType" required>
+            <option value="">Seleccioná un tipo</option>
+            <option value="repositorio">Repositorio</option>
+            <option value="despliegue">Despliegue</option>
+            <option value="documento">Documento</option>
+            <option value="video">Video</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="primaryUrl">Enlace principal</label>
+          <input id="primaryUrl" name="primaryUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://…" required>
+        </div>
+        <div class="field">
+          <label for="additionalUrl">Enlace adicional <span style="color:var(--muted);font-weight:500">(opcional)</span></label>
+          <input id="additionalUrl" name="additionalUrl" type="url" inputmode="url" placeholder="https://…">
+        </div>
+        <div class="field">
+          <label for="comment">Comentario para el docente</label>
+          <textarea id="comment" name="comment" maxlength="1000" placeholder="Aclaraciones sobre la entrega…"></textarea>
+        </div>
+        <div class="field authorship">
+          <label class="check"><input id="authorshipAccepted" name="authorshipAccepted" type="checkbox" required><span id="authorship-text">Declaración de autoría</span></label>
+        </div>
+        <button class="button full" type="submit">Enviar trabajo</button>
+      </form>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+    </section>
+    <p class="footer"><a id="back-link" href="#" style="color:inherit">Volver al registro de asistencia</a></p>
+  </main>
+  <script src="/tareas.js" defer></script>
+</body>
+</html>

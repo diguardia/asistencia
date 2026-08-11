@@ -9,6 +9,8 @@ const {
   setSessionCookie,
 } = require('./auth');
 const sheets = require('./sheets');
+const { isEvidenceType, isHttpUrl } = require('./validators');
+const crypto = require('node:crypto');
 
 const app = express();
 app.disable('x-powered-by');
@@ -49,6 +51,54 @@ app.post('/api/materias/:slug/asistencia', asyncRoute(async (req, res) => {
     date: attendance.date,
     student: { name: student.name },
     subject: { name: subject.name },
+  });
+}));
+
+app.get('/api/materias/:slug/trabajos', asyncRoute(async (req, res) => {
+  const subject = await sheets.findSubject(req.params.slug);
+  if (!subject) return res.status(404).json({ error: 'La materia no existe o no está habilitada.' });
+  res.json({
+    subject: { slug: subject.slug, name: subject.name },
+    tasks: await sheets.listTasks(subject),
+    authorshipStatement: sheets.AUTHORSHIP_STATEMENT,
+  });
+}));
+
+app.post('/api/materias/:slug/entregas', asyncRoute(async (req, res) => {
+  const dni = sheets.normalizeDni(req.body.dni);
+  const taskCode = String(req.body.taskCode || '').trim().toUpperCase();
+  const evidenceType = String(req.body.evidenceType || '').trim().toLowerCase();
+  const primaryUrl = String(req.body.primaryUrl || '').trim();
+  const additionalUrl = String(req.body.additionalUrl || '').trim();
+  const comment = String(req.body.comment || '').trim();
+
+  if (dni.length < 7 || dni.length > 9) return res.status(400).json({ error: 'Ingresá un DNI válido.' });
+  if (!taskCode) return res.status(400).json({ error: 'Elegí un trabajo semanal.' });
+  if (!isEvidenceType(evidenceType)) return res.status(400).json({ error: 'Elegí un tipo de evidencia válido.' });
+  if (!isHttpUrl(primaryUrl)) return res.status(400).json({ error: 'Ingresá un enlace principal válido, comenzando con http:// o https://.' });
+  if (additionalUrl && !isHttpUrl(additionalUrl)) return res.status(400).json({ error: 'El enlace adicional no es válido.' });
+  if (primaryUrl.length > 2048 || additionalUrl.length > 2048 || comment.length > 1000) {
+    return res.status(400).json({ error: 'Uno de los campos supera la longitud permitida.' });
+  }
+  if (req.body.authorshipAccepted !== true) {
+    return res.status(400).json({ error: 'Debés aceptar la declaración de autoría.' });
+  }
+
+  const subject = await sheets.findSubject(req.params.slug);
+  if (!subject) return res.status(404).json({ error: 'La materia no existe o no está habilitada.' });
+  const student = await sheets.findStudent(subject, dni);
+  if (!student) return res.status(404).json({ error: 'El DNI no figura en el listado de esta materia.' });
+  const task = (await sheets.listTasks(subject)).find((candidate) => candidate.code === taskCode);
+  if (!task) return res.status(404).json({ error: 'El trabajo no existe o no está habilitado.' });
+
+  const result = await sheets.recordSubmission(subject, student, task, {
+    id: crypto.randomUUID(), evidenceType, primaryUrl, additionalUrl, comment,
+  });
+  res.status(201).json({
+    ok: true,
+    submission: { id: result.id, date: result.date },
+    student: { name: student.name },
+    task: { code: task.code, title: task.title, modality: task.modality },
   });
 }));
 
@@ -94,6 +144,10 @@ app.put('/api/docentes/materias', requireTeacher, asyncRoute(async (req, res) =>
 }));
 
 app.get('/docentes', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'docentes.html')));
+
+app.get('/:slug/tareas', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'public', 'tareas.html'));
+});
 
 app.get('/:slug', (req, res, next) => {
   if (req.params.slug === 'api' || req.params.slug.includes('.')) return next();
