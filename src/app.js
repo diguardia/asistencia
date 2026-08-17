@@ -131,10 +131,13 @@ app.put('/api/docentes/materias', requireTeacher, asyncRoute(async (req, res) =>
     spreadsheetId: String(subject.spreadsheetId || '').trim(),
     studentsSheet: String(subject.studentsSheet || 'Alumnos').trim(),
     attendanceSheet: String(subject.attendanceSheet || 'Asistencia').trim(),
+    tasksSheet: String(subject.tasksSheet || 'Trabajos').trim(),
+    submissionsSheet: String(subject.submissionsSheet || 'Entregas').trim(),
     active: Boolean(subject.active),
   }));
   const invalid = subjects.find((subject) => !validSlug(subject.slug)
-    || !subject.name || !subject.spreadsheetId || !subject.studentsSheet || !subject.attendanceSheet);
+    || !subject.name || !subject.spreadsheetId || !subject.studentsSheet || !subject.attendanceSheet
+    || !subject.tasksSheet || !subject.submissionsSheet);
   if (invalid) return res.status(400).json({ error: 'Revisá los datos: la sigla usa letras, números o guiones y todos los campos son obligatorios.' });
   if (new Set(subjects.map((subject) => subject.slug)).size !== subjects.length) {
     return res.status(400).json({ error: 'No puede haber siglas repetidas.' });

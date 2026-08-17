@@ -1,7 +1,7 @@
 const { google } = require('googleapis');
 
 const CONFIG_SHEET = 'Materias';
-const CONFIG_HEADERS = ['sigla', 'materia', 'spreadsheetId', 'alumnosSheet', 'asistenciasSheet', 'activa'];
+const CONFIG_HEADERS = ['sigla', 'materia', 'spreadsheetId', 'alumnosSheet', 'asistenciasSheet', 'tasksSheet', 'submissionsSheet', 'activa'];
 const ATTENDANCE_HEADERS = ['fechaHora', 'fecha', 'dni', 'nombre', 'materia', 'sigla'];
 const TASK_HEADERS = ['codigo', 'titulo', 'modalidad', 'activa'];
 const SUBMISSION_HEADERS = [
@@ -78,23 +78,41 @@ async function ensureSheet(spreadsheetId, title, headers) {
   }
 }
 
-async function listSubjects({ includeInactive = false } = {}) {
-  const spreadsheetId = configSpreadsheetId();
-  await ensureSheet(spreadsheetId, CONFIG_SHEET, CONFIG_HEADERS);
-  const response = await getClient().spreadsheets.values.get({
-    spreadsheetId,
-    range: `${quoteSheet(CONFIG_SHEET)}!A2:F`,
-  });
-  return (response.data.values || [])
-    .filter((row) => row.some(Boolean))
-    .map((row) => ({
+function parseSubjectRow(row = []) {
+  if (row.length >= 8) {
+    return {
       slug: normalize(row[0]),
       name: String(row[1] || '').trim(),
       spreadsheetId: String(row[2] || '').trim(),
       studentsSheet: String(row[3] || 'Alumnos').trim(),
       attendanceSheet: String(row[4] || 'Asistencia').trim(),
-      active: isTrue(row[5]),
-    }))
+      tasksSheet: String(row[5] || 'Trabajos').trim(),
+      submissionsSheet: String(row[6] || 'Entregas').trim(),
+      active: isTrue(row[7]),
+    };
+  }
+  return {
+    slug: normalize(row[0]),
+    name: String(row[1] || '').trim(),
+    spreadsheetId: String(row[2] || '').trim(),
+    studentsSheet: String(row[3] || 'Alumnos').trim(),
+    attendanceSheet: String(row[4] || 'Asistencia').trim(),
+    tasksSheet: 'Trabajos',
+    submissionsSheet: 'Entregas',
+    active: isTrue(row[5]),
+  };
+}
+
+async function listSubjects({ includeInactive = false } = {}) {
+  const spreadsheetId = configSpreadsheetId();
+  await ensureSheet(spreadsheetId, CONFIG_SHEET, CONFIG_HEADERS);
+  const response = await getClient().spreadsheets.values.get({
+    spreadsheetId,
+    range: `${quoteSheet(CONFIG_SHEET)}!A2:H`,
+  });
+  return (response.data.values || [])
+    .filter((row) => row.some(Boolean))
+    .map(parseSubjectRow)
     .filter((subject) => includeInactive || subject.active);
 }
 
@@ -112,16 +130,18 @@ async function saveSubjects(subjects) {
     subject.spreadsheetId,
     subject.studentsSheet || 'Alumnos',
     subject.attendanceSheet || 'Asistencia',
+    subject.tasksSheet || 'Trabajos',
+    subject.submissionsSheet || 'Entregas',
     subject.active ? 'SI' : 'NO',
   ]);
   await getClient().spreadsheets.values.clear({
     spreadsheetId,
-    range: `${quoteSheet(CONFIG_SHEET)}!A2:F`,
+    range: `${quoteSheet(CONFIG_SHEET)}!A2:H`,
   });
   if (values.length) {
     await getClient().spreadsheets.values.update({
       spreadsheetId,
-      range: `${quoteSheet(CONFIG_SHEET)}!A2:F${values.length + 1}`,
+      range: `${quoteSheet(CONFIG_SHEET)}!A2:H${values.length + 1}`,
       valueInputOption: 'RAW',
       requestBody: { values },
     });
@@ -263,6 +283,7 @@ module.exports = {
   listTasks,
   localDateParts,
   normalizeDni,
+  parseSubjectRow,
   recordAttendance,
   recordSubmission,
   resetClientForTests,
